@@ -29,7 +29,7 @@ const PageWrapper = styled.div`
   const Title = styled.h1`
   font-family: "Nasalization", sans-serif;
   font-size: ${(props) => (props.$isMobile ? "3rem" : "5rem")};
-  margin-bottom: ${(props) => (props.$isMobile ? "50px" : "40px")};
+  margin-bottom: ${(props) => (props.$isMobile ? "20px" : "40px")};
   text-align: center;
   text-transform: uppercase;
   text-shadow: 2px 2px 2px rgba(0, 0, 0, 0.5),
@@ -44,7 +44,7 @@ const PageWrapper = styled.div`
   }
 
   @media (max-width: 575px) {
-    padding-top: 20px;
+    padding-top: 40px;
   }
   `;
 

@@ -27,7 +27,8 @@ export const navLinks = [
   { id: 2, path: "/aboutus", text: "About Us" },
   { id: 3, path: "/gallery", text: "Gallery" },
   { id: 5, path: "/platforms", text: "Platforms" },
-
+  { id: 6, path: "/redeem", text: "Redeem" },
+  { id: 7, path: "/serialnumber", text: "Serial Number" },
   { id: 8, path: "/merchan", text: "MERCHANDISE" },
 ];
 
@@ -118,6 +119,7 @@ export const marketPlace = [
   {
     id: 1,
     image: marketPlaceShopee,
+    url: "https://shopee.co.id/hlo.id",
   },
   {
     id: 2,

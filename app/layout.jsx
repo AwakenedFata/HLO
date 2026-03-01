@@ -12,11 +12,10 @@ export const metadata = {
     "HOK Lampung Official adalah website resmi dari komunitas Honor of Kings Lampung. Event, turnamen, dan info komunitas.",
   icons: {
     icon: [
-      { url: '/logohead.png' },
-      { url: '/logohead.png', sizes: '192x192', type: 'image/png' },
+      { url: '/faviconhok.png' },
     ],
     apple: [
-      { url: '/logohead.png' },
+      { url: '/logosearch.png' }, 
     ],
   },
   openGraph: {
@@ -26,9 +25,9 @@ export const metadata = {
     siteName: "HOK Lampung Official",
     images: [
       {
-        url: 'https://hoklampung.com/logohead.png',
-        width: 1200,
-        height: 630,
+        url: 'https://hoklampung.com/logosearch.png',
+        width: 834,
+        height: 834,
         alt: 'HOK Lampung Logo',
       },
     ],
@@ -39,7 +38,7 @@ export const metadata = {
     card: 'summary_large_image',
     title: "HOK Lampung Official",
     description: "HOK Lampung Official adalah website resmi dari komunitas Honor of Kings Lampung. Event, turnamen, dan info komunitas.",
-    images: ['https://hoklampung.com/logohead.png'],
+    images: ['https://hoklampung.com/logosearch.png'],
   },
 };
 
@@ -47,7 +46,8 @@ export default function RootLayout({ children }) {
   return (
     <html lang="id">
       <head>
-        <link rel="icon" type="image/png" href="/favicon.png" />
+        {/* Manual fallback for generic favicon */}
+        <link rel="icon" href="/faviconhok.png" sizes="any" />
         <link
           href="https://fonts.googleapis.com/css2?family=Overpass:wght@700&display=swap"
           rel="stylesheet"
@@ -62,7 +62,7 @@ export default function RootLayout({ children }) {
               "@type": "Organization",
               name: "HOK Lampung",
               url: "https://hoklampung.com",
-              logo: "https://hoklampung.com/logo.png",
+              logo: "https://hoklampung.com/logosearch.png",
               sameAs: ["https://www.instagram.com/hoklampung.official"],
             }),
           }}
