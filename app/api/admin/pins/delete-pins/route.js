@@ -69,23 +69,11 @@ export async function POST(request) {
       return NextResponse.json({ error: "Beberapa PIN tidak ditemukan" }, { status: 400 })
     }
 
-    // Check if any PINs have been used
-    const usedPins = pins.filter((pin) => pin.used)
-    if (usedPins.length > 0) {
-      return NextResponse.json(
-        {
-          error: "Tidak dapat menghapus PIN yang sudah digunakan",
-          usedPins: usedPins.map((p) => p.code),
-        },
-        { status: 400 },
-      )
-    }
-
     // Get PIN codes before deletion for event emission
     const pinCodes = pins.map((pin) => ({ id: pin._id.toString(), code: pin.code }))
 
     // Delete PINs
-    const result = await PinCode.deleteMany({ _id: { $in: pinIds }, used: false })
+    const result = await PinCode.deleteMany({ _id: { $in: pinIds } })
 
     logger.info(`${result.deletedCount} PIN dihapus oleh ${adminUser?.email || "admin"}`)
 

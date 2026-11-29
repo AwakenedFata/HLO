@@ -5,7 +5,7 @@ const partner1 = "/assets/SponsorAndPartner/ESI.png";
 const partner2 = "/assets/SponsorAndPartner/Ace-Logo-Revamp-PNG-black.png";
 const partner3 = "/assets/SponsorAndPartner/VNX.png";
 const partner4 = "/assets/serialnumber/HLO-ID-2.avif";
-const partner5 = "/assets/SponsorAndPartner/vincent-production.png";
+const partner5 = "/assets/SponsorAndPartner/Vincent-Prod.png";
 
 const platformWhatsapp = "/assets/platforms/whatsapp-icon.avif";
 const platformInstagram = "/assets/platforms/instagram-logo.avif";

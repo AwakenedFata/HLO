@@ -405,8 +405,6 @@ function PinManagement() {
           }
 
           setError("")
-          setSelectedPins([])
-          setSelectAll(false)
           setRateLimitHit(false)
           setLastRefreshTime(now)
         })
@@ -1015,7 +1013,7 @@ function PinManagement() {
       const isChecked = e.target.checked
       setSelectAll(isChecked)
       if (isChecked) {
-        const availablePinIds = filteredPins.filter((pin) => !pin.used).map((pin) => pin._id)
+        const availablePinIds = filteredPins.map((pin) => pin._id)
         setSelectedPins(availablePinIds)
       } else {
         setSelectedPins([])
@@ -1361,11 +1359,11 @@ function PinManagement() {
                           type="text"
                           value={pinPrefix}
                           onChange={(e) => setPinPrefix(e.target.value.toUpperCase())}
-                          placeholder="Contoh: HLO"
-                          maxLength={5}
+                          placeholder="Flexible up to 16 characters"
+                          maxLength={16}
                           disabled={status !== "authenticated"}
                         />
-                        <Form.Text muted>Awalan untuk PIN (maksimal 5 karakter, huruf kapital dan angka)</Form.Text>
+                        <Form.Text muted>Awalan atau custom PIN (maksimal 16 karakter, huruf kapital dan angka)</Form.Text>
                       </Form.Group>
                     </Col>
                     <Col md={2} className="d-flex align-items-end">
@@ -1605,7 +1603,7 @@ function PinManagement() {
                       checked={selectAll}
                       onChange={handleSelectAll}
                       disabled={
-                        loading || filteredPins.filter((pin) => !pin.used).length === 0 || status !== "authenticated"
+                        loading || filteredPins.length === 0 || status !== "authenticated"
                       }
                     />
                   </th>
@@ -1635,14 +1633,12 @@ function PinManagement() {
                   filteredPins.map((pin) => (
                     <tr key={pin._id}>
                       <td>
-                        {!pin.used && (
-                          <Form.Check
-                            type="checkbox"
-                            checked={selectedPins.includes(pin._id)}
-                            onChange={(e) => handleSelectPin(pin._id, e.target.checked)}
-                            disabled={status !== "authenticated"}
-                          />
-                        )}
+                        <Form.Check
+                          type="checkbox"
+                          checked={selectedPins.includes(pin._id)}
+                          onChange={(e) => handleSelectPin(pin._id, e.target.checked)}
+                          disabled={status !== "authenticated"}
+                        />
                       </td>
                       <td>
                         <code className="bg-light px-2 py-1 rounded">{pin.code}</code>
@@ -1674,7 +1670,6 @@ function PinManagement() {
                       </td>
                       <td>
                         <div className="d-flex gap-1">
-                          {!pin.used && (
                             <OverlayTrigger placement="top" overlay={<Tooltip>Hapus PIN</Tooltip>}>
                               <Button
                                 variant="outline-danger"
@@ -1688,7 +1683,6 @@ function PinManagement() {
                                 <FaTrash />
                               </Button>
                             </OverlayTrigger>
-                          )}
                           {pin.used && !pin.processed && (
                             <OverlayTrigger placement="top" overlay={<Tooltip>Tandai sebagai diproses</Tooltip>}>
                               <Button

@@ -183,9 +183,9 @@ export async function POST(request) {
       return NextResponse.json({ error: "Maksimum 1000 PIN dapat dibuat dalam satu permintaan" }, { status: 400 })
     }
 
-    // Validasi prefix tidak lebih dari 5 karakter
-    if (prefix && prefix.length > 5) {
-      return NextResponse.json({ error: "Prefix maksimal 5 karakter" }, { status: 400 })
+    // Validasi prefix tidak lebih dari 16 karakter
+    if (prefix && prefix.length > 16) {
+      return NextResponse.json({ error: "Prefix maksimal 16 karakter" }, { status: 400 })
     }
 
     const batchSize = 100

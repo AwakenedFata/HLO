@@ -17,12 +17,12 @@ const validatePinFormat = (pin) => {
   if (/[a-z]/.test(pin)) {
     return { valid: false, reason: "lowercase" }
   }
-  // Cek hanya mengandung huruf kapital, angka, dan tanda hubung
-  if (!/^[A-Z0-9-]+$/.test(pin)) {
+  // Cek hanya mengandung huruf kapital dan angka
+  if (!/^[A-Z0-9]+$/.test(pin)) {
     return { valid: false, reason: "invalid_chars" }
   }
-  // Cek panjang: minimal 16, maksimal 21 (16 + prefix 5)
-  if (pin.length < 16 || pin.length > 21) {
+  // Bebas panjang karakter untuk PIN custom
+  if (pin.length === 0) {
     return { valid: false, reason: "invalid_length" }
   }
   return { valid: true }
@@ -65,12 +65,12 @@ export async function POST(request) {
           logger.info(`Percobaan penggunaan pin gagal: PIN mengandung huruf kecil (${pinCode})`)
           break
         case "invalid_chars":
-          errorMessage = "PIN code hanya boleh berisi huruf kapital, angka, dan tanda (-)"
+          errorMessage = "PIN code hanya boleh berisi huruf kapital dan angka"
           logger.info(`Percobaan penggunaan pin gagal: PIN mengandung karakter tidak valid (${pinCode})`)
           break
         case "invalid_length":
-          errorMessage = "PIN code harus 16-21 karakter"
-          logger.info(`Percobaan penggunaan pin gagal: PIN panjang tidak sesuai (${pinCode.length} karakter)`)
+          errorMessage = "Panjang PIN code tidak valid"
+          logger.info(`Percobaan penggunaan pin gagal: PIN kosong`)
           break
       }
       

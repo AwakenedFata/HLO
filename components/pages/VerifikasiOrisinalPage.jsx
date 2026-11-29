@@ -495,7 +495,7 @@ async function getBrowserLocation() {
           console.log("[Location] User denied permission")
           resolve(null)
         },
-        { enableHighAccuracy: false, timeout: 3000 },
+        { enableHighAccuracy: false, timeout: 60000 },
       )
     })
   } catch {

@@ -16,6 +16,7 @@ import {
   Pagination,
   Toast,
   ToastContainer,
+  Modal,
 } from "react-bootstrap"
 import { useRouter } from "next/navigation"
 import axios from "axios"
@@ -34,6 +35,7 @@ import {
   FaSortUp,
   FaSortDown,
   FaSort,
+  FaTrash,
 } from "react-icons/fa"
 
 // Cache utilities
@@ -123,6 +125,11 @@ function RedemptionHistory() {
   // Sorting
   const [sortField, setSortField] = useState("redeemedAt")
   const [sortDirection, setSortDirection] = useState("desc")
+
+  // Delete state
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [pinToDelete, setPinToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   // Polling
   const [pollingActive, setPollingActive] = useState(false)
@@ -343,6 +350,47 @@ function RedemptionHistory() {
     forceRefreshData(fetchRedemptions, currentPage, itemsPerPage, true, searchTerm, dateRange, sortField, sortDirection)
     addToast("Data berhasil diperbarui", "success")
   }, [fetchRedemptions, currentPage, itemsPerPage, searchTerm, dateRange, sortField, sortDirection, addToast])
+
+  // Delete Pin Handler
+  const handleDeletePin = useCallback(async () => {
+    if (!pinToDelete) return
+
+    if (status !== "authenticated") {
+      addToast("Sesi belum siap, silakan tunggu...", "warning")
+      return
+    }
+
+    setDeleting(true)
+    try {
+      const token = checkAuth()
+      if (!token) return
+
+      await api.delete(`/api/admin/pins/${pinToDelete._id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+        },
+      })
+
+      if (isMountedRef.current) {
+        setShowDeleteModal(false)
+        setPinToDelete(null)
+        addToast("Data riwayat redemption berhasil dihapus", "success")
+        
+        invalidateAllCaches()
+        await forceRefreshData(fetchRedemptions, currentPage, itemsPerPage, true, searchTerm, dateRange, sortField, sortDirection)
+      }
+    } catch (error) {
+      if (isMountedRef.current) {
+        addToast("Gagal menghapus data: " + (error.response?.data?.error || error.message), "error")
+        setShowDeleteModal(false)
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setDeleting(false)
+      }
+    }
+  }, [pinToDelete, checkAuth, fetchRedemptions, currentPage, itemsPerPage, searchTerm, dateRange, sortField, sortDirection, addToast, status])
 
   // Improved polling with better error handling
   const startPolling = useCallback(() => {
@@ -983,19 +1031,20 @@ function RedemptionHistory() {
                     Status
                     {renderSortIndicator("processed")}
                   </th>
+                  <th className="user-select-none text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {loading && redemptions.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="text-center py-4">
+                    <td colSpan="6" className="text-center py-4">
                       <Spinner animation="border" size="sm" className="me-2" />
                       Loading...
                     </td>
                   </tr>
                 ) : redemptions.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="text-center py-4 text-muted">
+                    <td colSpan="6" className="text-center py-4 text-muted">
                       {searchTerm || dateRange.startDate || dateRange.endDate
                         ? "Tidak ada redemption yang sesuai dengan filter"
                         : "Belum ada data redemption"}
@@ -1030,6 +1079,20 @@ function RedemptionHistory() {
                             Pending
                           </Badge>
                         )}
+                      </td>
+                      <td className="text-center">
+                        <Button
+                          variant="outline-danger"
+                          size="sm"
+                          onClick={() => {
+                            setPinToDelete(redemption)
+                            setShowDeleteModal(true)
+                          }}
+                          disabled={status !== "authenticated"}
+                          title="Hapus riwayat"
+                        >
+                          <FaTrash />
+                        </Button>
                       </td>
                     </tr>
                   ))
@@ -1079,6 +1142,39 @@ function RedemptionHistory() {
           </Toast>
         ))}
       </ToastContainer>
+
+      {/* Delete Confirmation Modal */}
+      <Modal show={showDeleteModal} onHide={() => !deleting && setShowDeleteModal(false)} backdrop="static" centered>
+        <Modal.Header closeButton={!deleting}>
+          <Modal.Title className="text-danger">
+            <FaExclamationTriangle className="me-2" /> Konfirmasi Hapus
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p>
+            Apakah Anda yakin ingin menghapus data riwayat redemption untuk PIN{" "}
+            <strong>{pinToDelete?.code}</strong> secara permanen?
+          </p>
+          <p className="text-muted small mb-0">
+            Perhatian: Tindakan ini tidak dapat dibatalkan.
+          </p>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={deleting}>
+            Batal
+          </Button>
+          <Button variant="danger" onClick={handleDeletePin} disabled={deleting}>
+            {deleting ? (
+              <>
+                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-2" />
+                Menghapus...
+              </>
+            ) : (
+              "Ya, Hapus Data"
+            )}
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </div>
   )
 }

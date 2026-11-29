@@ -487,18 +487,18 @@ function RedeemPage() {
     if (/[a-z]/.test(pin)) {
       return false;
     }
-    if (!/^[A-Z0-9-]+$/.test(pin)) {
+    if (!/^[A-Z0-9]+$/.test(pin)) {
       return false;
     }
     return true;
   };
 
   const validatePinLength = (pin) => {
-    return pin.length >= 16 && pin.length <= 21;
+    return pin.length > 0;
   };
 
   const handlePinCodeChange = (e) => {
-    const value = e.target.value.toUpperCase().trim();
+    const value = e.target.value.toUpperCase().replace(/-/g, "").trim();
     setPinCode(value);
     
     setError({
@@ -572,9 +572,9 @@ function RedeemPage() {
 
       if (response.data.message === "PIN code berhasil digunakan") {
         const phoneNumber =
-          process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6285709346954";
+          process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "628997878546";
         const formattedPhone = phoneNumber.replace(/-/g, "").replace(/\s/g, "");
-        const message = `*Saya ingin meredeem giftcard dengan keterangan*\nPIN Code: ${pinCode}\nID Game: ${idGame}\nNama: ${nama}`;
+        const message = `*Saya ingin meredeem giftcard dengan keterangan*\nPIN Code: ${pinCode}\nID Game: ${idGame}\nNickname: ${nama}`;
         window.location.href = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(
           message
         )}`;
@@ -659,7 +659,7 @@ function RedeemPage() {
               />
               {error.invalidLength && !error.emptyFields && (
                 <ErrorMessage>
-                  *PIN code harus 16-21 karakter
+                  *Panjang PIN code tidak valid
                 </ErrorMessage>
               )}
               {error.invalidFormat && 
@@ -667,7 +667,7 @@ function RedeemPage() {
                 !error.invalidLength &&
                 !error.lowercasePin && (
                 <ErrorMessage>
-                  *PIN code hanya boleh berisi huruf kapital, angka, dan tanda (-)
+                  *PIN code hanya boleh berisi huruf kapital dan angka
                 </ErrorMessage>
               )}
               {error.lowercasePin &&
@@ -709,7 +709,7 @@ function RedeemPage() {
             <Form.Group className="mb-3">
               <StyledFormControl
                 type="text"
-                placeholder="Nama"
+                placeholder="Nickname"
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
                 $windowWidth={windowWidth}

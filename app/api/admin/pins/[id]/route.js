@@ -103,7 +103,6 @@ export async function DELETE(request, { params }) {
     const pinId = params.id
     const pin = await PinCode.findById(pinId)
     if (!pin) return NextResponse.json({ error: "PIN tidak ditemukan" }, { status: 404 })
-    if (pin.used) return NextResponse.json({ error: "PIN sudah digunakan dan tidak bisa dihapus" }, { status: 400 })
 
     await PinCode.findByIdAndDelete(pinId)
     logger.info(`PIN ${pin.code} dihapus oleh ${session.user.email}`)
