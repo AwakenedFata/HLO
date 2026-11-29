@@ -5,9 +5,9 @@ import { useSession } from "next-auth/react";
 import ReactCrop, {
   centerCrop,
   makeAspectCrop,
-  convertToPixelCrop,
 } from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
+import { createCroppedImageFile } from "@/lib/utils/client-image";
 import {
   Row,
   Col,
@@ -425,61 +425,16 @@ function GalleryManagement() {
     try {
       if (!bannerImgRef || !bannerCompletedCrop) return null;
 
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
-
-      if (!ctx) {
-        throw new Error("No 2d context");
-      }
-
-      const pixelRatio = window.devicePixelRatio;
-      const pixelCrop = convertToPixelCrop(
-        bannerCompletedCrop,
-        bannerImgRef.naturalWidth,
-        bannerImgRef.naturalHeight,
-      );
-
-      const scaleX = bannerImgRef.naturalWidth / bannerImgRef.width;
-      const scaleY = bannerImgRef.naturalHeight / bannerImgRef.height;
-
-      canvas.width = Math.floor(pixelCrop.width * scaleX * pixelRatio);
-      canvas.height = Math.floor(pixelCrop.height * scaleY * pixelRatio);
-
-      ctx.scale(pixelRatio, pixelRatio);
-      ctx.imageSmoothingQuality = "high";
-
-      const cropX = pixelCrop.x * scaleX;
-      const cropY = pixelCrop.y * scaleY;
-
-      ctx.drawImage(
+      return await createCroppedImageFile(
         bannerImgRef,
-        cropX,
-        cropY,
-        pixelCrop.width * scaleX,
-        pixelCrop.height * scaleY,
-        0,
-        0,
-        pixelCrop.width * scaleX,
-        pixelCrop.height * scaleY,
+        bannerCompletedCrop,
+        selectedBannerFile?.name || "banner.webp",
+        {
+          maxWidth: 1920,
+          maxHeight: 1080,
+          quality: 0.9,
+        },
       );
-
-      return new Promise((resolve, reject) => {
-        canvas.toBlob(
-          (blob) => {
-            if (blob) {
-              const croppedFile = new File([blob], selectedBannerFile.name, {
-                type: selectedBannerFile.type,
-                lastModified: Date.now(),
-              });
-              resolve(croppedFile);
-            } else {
-              reject(new Error("Failed to create blob from canvas"));
-            }
-          },
-          selectedBannerFile.type,
-          0.95,
-        );
-      });
     } catch (error) {
       console.error("Error creating cropped image:", error);
       return null;
@@ -838,74 +793,22 @@ function GalleryManagement() {
     [selectedFile, handleFileUpload, addToast],
   );
 
-  const getCroppedImg = useCallback((image, completedCrop) => {
-    return new Promise((resolve, reject) => {
-      try {
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
-
-        if (!ctx) {
-          throw new Error("No 2d context");
-        }
-
-        const pixelRatio = window.devicePixelRatio;
-        const pixelCrop = convertToPixelCrop(
-          completedCrop,
-          image.naturalWidth,
-          image.naturalHeight,
-        );
-
-        const scaleX = image.naturalWidth / image.width;
-        const scaleY = image.naturalHeight / image.height;
-
-        canvas.width = Math.floor(pixelCrop.width * scaleX * pixelRatio);
-        canvas.height = Math.floor(pixelCrop.height * scaleY * pixelRatio);
-
-        ctx.scale(pixelRatio, pixelRatio);
-        ctx.imageSmoothingQuality = "high";
-
-        const cropX = pixelCrop.x * scaleX;
-        const cropY = pixelCrop.y * scaleY;
-
-        ctx.drawImage(
-          image,
-          cropX,
-          cropY,
-          pixelCrop.width * scaleX,
-          pixelCrop.height * scaleY,
-          0,
-          0,
-          pixelCrop.width * scaleX,
-          pixelCrop.height * scaleY,
-        );
-
-        canvas.toBlob(
-          (blob) => {
-            if (blob) {
-              resolve(blob);
-            } else {
-              reject(new Error("Canvas is empty"));
-            }
-          },
-          "image/jpeg",
-          0.95,
-        );
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }, []);
-
   const handleCropAndUpload = useCallback(async () => {
     if (!selectedFile || !previewImage || !completedCrop || !imgRef) return;
 
     try {
       setUploading(true);
 
-      const croppedBlob = await getCroppedImg(imgRef, completedCrop);
-      const croppedFile = new File([croppedBlob], selectedFile.name, {
-        type: selectedFile.type,
-      });
+      const croppedFile = await createCroppedImageFile(
+        imgRef,
+        completedCrop,
+        selectedFile.name,
+        {
+          maxWidth: 1600,
+          maxHeight: 1600,
+          quality: 0.88,
+        },
+      );
 
       if (isEditingImage) {
         await handleEditUpload(croppedFile);
@@ -922,7 +825,8 @@ function GalleryManagement() {
     previewImage,
     completedCrop,
     imgRef,
-    getCroppedImg,
+    isEditingImage,
+    handleEditUpload,
     handleFileUpload,
     addToast,
   ]);

@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useSession } from "next-auth/react"
-import ReactCrop, { centerCrop, makeAspectCrop, convertToPixelCrop } from "react-image-crop"
+import ReactCrop, { centerCrop, makeAspectCrop } from "react-image-crop"
 import "react-image-crop/dist/ReactCrop.css"
+import { createCroppedImageFile } from "@/lib/utils/client-image"
 import {
   Row,
   Col,
@@ -410,61 +411,6 @@ function ArticleManagement() {
     [aspectRatio],
   )
 
-  const getCroppedImg = useCallback((image, completedCrop) => {
-    return new Promise((resolve, reject) => {
-      try {
-        const canvas = document.createElement("canvas")
-        const ctx = canvas.getContext("2d")
-
-        if (!ctx) {
-          reject(new Error("No 2d context"))
-          return
-        }
-
-        const pixelRatio = window.devicePixelRatio || 1
-        const pixelCrop = convertToPixelCrop(completedCrop, image.naturalWidth, image.naturalHeight)
-
-        const scaleX = image.naturalWidth / image.width
-        const scaleY = image.naturalHeight / image.height
-
-        canvas.width = Math.floor(pixelCrop.width * scaleX * pixelRatio)
-        canvas.height = Math.floor(pixelCrop.height * scaleY * pixelRatio)
-
-        ctx.scale(pixelRatio, pixelRatio)
-        ctx.imageSmoothingQuality = "high"
-
-        const cropX = pixelCrop.x * scaleX
-        const cropY = pixelCrop.y * scaleY
-
-        ctx.drawImage(
-          image,
-          cropX,
-          cropY,
-          pixelCrop.width * scaleX,
-          pixelCrop.height * scaleY,
-          0,
-          0,
-          pixelCrop.width * scaleX,
-          pixelCrop.height * scaleY,
-        )
-
-        canvas.toBlob(
-          (blob) => {
-            if (blob) {
-              resolve(blob)
-            } else {
-              reject(new Error("Canvas is empty"))
-            }
-          },
-          "image/jpeg",
-          0.95,
-        )
-      } catch (error) {
-        reject(error)
-      }
-    })
-  }, [])
-
   const handleCoverUpload = useCallback(
     async (file) => {
       if (!file) {
@@ -523,15 +469,23 @@ function ArticleManagement() {
     if (!selectedFile || !previewImage || !completedCrop || !imgRef) return
     try {
       setUploading(true)
-      const croppedBlob = await getCroppedImg(imgRef, completedCrop)
-      const croppedFile = new File([croppedBlob], selectedFile.name, { type: selectedFile.type })
+      const croppedFile = await createCroppedImageFile(
+        imgRef,
+        completedCrop,
+        selectedFile.name,
+        {
+          maxWidth: 1600,
+          maxHeight: 1600,
+          quality: 0.88,
+        },
+      )
       await handleCoverUpload(croppedFile)
     } catch (error) {
       console.error("Error cropping cover:", error)
       addToast("Gagal memproses gambar", "error")
       setUploading(false)
     }
-  }, [selectedFile, previewImage, completedCrop, imgRef, getCroppedImg, handleCoverUpload, addToast])
+  }, [selectedFile, previewImage, completedCrop, imgRef, handleCoverUpload, addToast])
 
   const handleDirectUpload = useCallback(
     async (fileParam) => {
@@ -660,60 +614,39 @@ function ArticleManagement() {
     try {
       setUploading(true)
 
-      const canvas = document.createElement("canvas")
-      const ctx = canvas.getContext("2d")
-
-      const pixelCrop = convertToPixelCrop(completedCrop, imgRef.naturalWidth, imgRef.naturalHeight)
-
-      canvas.width = pixelCrop.width
-      canvas.height = pixelCrop.height
-
-      ctx.drawImage(
+      const croppedFile = await createCroppedImageFile(
         imgRef,
-        pixelCrop.x,
-        pixelCrop.y,
-        pixelCrop.width,
-        pixelCrop.height,
-        0,
-        0,
-        pixelCrop.width,
-        pixelCrop.height,
-      )
-
-      canvas.toBlob(
-        async (blob) => {
-          const formData = new FormData()
-          formData.append("file", blob, selectedFile.name)
-
-          try {
-            const response = await api.post("/api/admin/artikel/upload", formData, {
-              headers: {
-                "Content-Type": "multipart/form-data",
-              },
-            })
-
-            if (response.data?.success) {
-              setFormData((prev) => ({
-                ...prev,
-                coverImage: response.data.imageUrl,
-                coverImageKey: response.data.imageKey,
-              }))
-              addToast("Cover image berhasil diupload", "success")
-              setShowCropModal(false)
-            }
-          } catch (error) {
-            console.error("Error uploading cropped image:", error)
-            addToast("Gagal mengupload gambar", "error")
-          } finally {
-            setUploading(false)
-          }
+        completedCrop,
+        selectedFile.name,
+        {
+          maxWidth: 1600,
+          maxHeight: 1600,
+          quality: 0.88,
         },
-        "image/jpeg",
-        0.9,
       )
+
+      const formData = new FormData()
+      formData.append("file", croppedFile)
+
+      const response = await api.post("/api/admin/artikel/upload", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      })
+
+      if (response.data?.success) {
+        setFormData((prev) => ({
+          ...prev,
+          coverImage: response.data.imageUrl,
+          coverImageKey: response.data.imageKey,
+        }))
+        addToast("Cover image berhasil diupload", "success")
+        setShowCropModal(false)
+      }
     } catch (error) {
       console.error("Error processing crop:", error)
-      addToast("Gagal memproses gambar", "error")
+      addToast("Gagal mengupload gambar", "error")
+    } finally {
       setUploading(false)
     }
   }, [completedCrop, imgRef, selectedFile, status, addToast])

@@ -4,7 +4,7 @@ const nextConfig = {
     styledComponents: true,
   },
 
-  serverExternalPackages: ["mongoose"],
+  serverExternalPackages: ["mongoose", "sharp"],
 
   eslint: {
     ignoreDuringBuilds: true,

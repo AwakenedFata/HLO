@@ -57,27 +57,60 @@ export async function POST(request) {
 
     const uploadResults = []
     const errors = []
+    const CONCURRENCY = 3
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i]
-      try {
-        if (!file || !file.name) {
-          errors.push({ file: `File ${i + 1}`, error: "Invalid file object" })
-          continue
-        }
-        const validationResult = imageUploadSchema.safeParse({ file })
-        if (!validationResult.success) {
-          errors.push({ file: file.name, error: validationResult.error.errors[0]?.message || "Validation failed" })
-          continue
-        }
+    for (let start = 0; start < files.length; start += CONCURRENCY) {
+      const batch = files.slice(start, start + CONCURRENCY)
+      const batchOutcomes = await Promise.all(
+        batch.map(async (file, offset) => {
+          const index = start + offset
+          try {
+            if (!file || !file.name) {
+              return { ok: false, error: { file: `File ${index + 1}`, error: "Invalid file object" } }
+            }
+            const validationResult = imageUploadSchema.safeParse({ file })
+            if (!validationResult.success) {
+              return {
+                ok: false,
+                error: {
+                  file: file.name,
+                  error: validationResult.error.errors[0]?.message || "Validation failed",
+                },
+              }
+            }
 
-        const bytes = await file.arrayBuffer()
-        const buffer = Buffer.from(bytes)
-        const uploadResult = await uploadToS3({ name: file.name, type: file.type, size: file.size, buffer }, "articles")
-        uploadResults.push({ url: uploadResult.url, key: uploadResult.key, originalName: file.name })
-        logger.info(`Article content image uploaded to S3 by ${auth.session.user.email}: ${uploadResult.key}`)
-      } catch (error) {
-        errors.push({ file: file?.name || `File ${i + 1}`, error: error.message })
+            const bytes = await file.arrayBuffer()
+            const buffer = Buffer.from(bytes)
+            const uploadResult = await uploadToS3(
+              { name: file.name, type: file.type, size: file.size, buffer },
+              "articles",
+            )
+            logger.info(
+              `Article content image uploaded to R2 by ${auth.session.user.email}: ${uploadResult.key} (${uploadResult.originalSize}B -> ${uploadResult.size}B)`,
+            )
+            return {
+              ok: true,
+              image: {
+                url: uploadResult.url,
+                key: uploadResult.key,
+                originalName: file.name,
+              },
+            }
+          } catch (error) {
+            return {
+              ok: false,
+              error: { file: file?.name || `File ${index + 1}`, error: error.message },
+            }
+          }
+        }),
+      )
+
+      for (const outcome of batchOutcomes) {
+        if (outcome.ok) {
+          uploadResults.push(outcome.image)
+        } else {
+          errors.push(outcome.error)
+        }
       }
     }
 

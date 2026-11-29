@@ -53,19 +53,32 @@ export async function POST(request) {
     const buffer = Buffer.from(bytes)
     const uploadResult = await uploadToS3({ name: file.name, type: file.type, size: file.size, buffer }, "articles")
 
-    logger.info(`Article cover image uploaded to S3 by ${auth.session.user.email}: ${uploadResult.key}`)
+    logger.info(
+      `Article cover image uploaded to R2 by ${auth.session.user.email}: ${uploadResult.key} (${uploadResult.originalSize}B -> ${uploadResult.size}B, ${uploadResult.width}x${uploadResult.height})`,
+    )
 
     return NextResponse.json(
       {
         success: true,
         imageUrl: uploadResult.url,
         imageKey: uploadResult.key,
-        message: "Cover image berhasil diupload",
+        optimization: {
+          originalSize: uploadResult.originalSize,
+          optimizedSize: uploadResult.size,
+          width: uploadResult.width,
+          height: uploadResult.height,
+          contentType: uploadResult.contentType,
+        },
+        message: "Cover image berhasil diupload dan dioptimasi",
       },
       { status: 201, headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } },
     )
   } catch (error) {
     logger.error("Error uploading article cover image:", error)
-    return NextResponse.json({ error: "Upload failed", message: error.message }, { status: 500 })
+    const status = error?.statusCode || 500
+    return NextResponse.json(
+      { error: status === 400 ? "Validation failed" : "Upload failed", message: error.message },
+      { status },
+    )
   }
 }
